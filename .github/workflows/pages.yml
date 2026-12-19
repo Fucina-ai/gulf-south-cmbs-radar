@@ -1,0 +1,39 @@
+name: Deploy Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode Excel workbook
+        run: |
+          base64 -d Gulf_South_CMBS_Distress_LA_FL_AL_2026-12-18.xlsx.b64 > Gulf_South_CMBS_Distress_LA_FL_AL_2026-12-18.xlsx
+          sha256sum Gulf_South_CMBS_Distress_LA_FL_AL_2026-12-18.xlsx
+          mkdir -p _site
+          cp index.html .nojekyll Gulf_South_CMBS_Distress_Map_2026-12-18.kml Gulf_South_CMBS_Distress_LA_FL_AL_2026-12-18.xlsx _site/
+          ls -la _site
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
